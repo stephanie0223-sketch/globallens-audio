@@ -8,12 +8,11 @@ on:
     - cron: "17 0 * * 0"
   push:
     branches: [main]
+    paths: ["generate.py", ".github/workflows/audio.yml"]
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: audio
@@ -22,9 +21,6 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,13 +37,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add audio
           git diff --cached --quiet || (git commit -m "Add audio $(date +%F)" && git push)
-      # 用 Actions 部署 Pages：機器人的 push 不一定會觸發分支式 Pages 更新
-      - run: mkdir -p _site && cp -r audio _site/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deploy
-        uses: actions/deploy-pages@v4
       - name: 有音檔失敗時標示為失敗（會寄信通知）
         if: steps.gen.outcome == 'failure'
         run: exit 1
